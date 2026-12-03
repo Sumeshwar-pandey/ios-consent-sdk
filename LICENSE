@@ -1,0 +1,18 @@
+Digital Anumati Proprietary Software License
+
+Copyright (c) 2026 Digital Anumati. All rights reserved.
+
+Permission is granted to authorized Digital Anumati customers and partners to
+integrate and distribute the compiled AnumatiConsent binary framework
+("Software") within their iOS applications solely for use with Digital Anumati
+Consent Management services.
+
+Restrictions:
+1. You may not reverse-engineer, decompile, disassemble, or modify the Software.
+2. You may not redistribute, sublicense, sell, or host the Software as a
+   standalone SDK or product outside of your own mobile applications.
+3. All intellectual property rights, title, and ownership of the Software remain
+   exclusively with Digital Anumati (https://digitalanumati.com).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. FOR LICENSING OR SUPPORT INQUIRIES, CONTACT info@digitalanumati.com.

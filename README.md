@@ -123,7 +123,7 @@ struct SettingsView: View {
 
     var body: some View {
         Button("Manage Consent") { openPreferences = true }
-            .anumatiTrackerNotice(managePreferences: $openPreferences)
+            .anumatiTrackerNotice(manageConsent: $openPreferences)
     }
 }
 ```
@@ -157,7 +157,7 @@ struct EnquiryView: View {
 
 ### Step 5: Record an inline toggle (optional)
 
-If your form has its own consent switch, record its value without showing a notice:
+If your form has its own consent switch, record its value without showing a notice. `accepted: true` grants every purpose of the `triggerKey`; `accepted: false` withdraws every purpose, including required purposes.
 
 ```swift
 import SwiftUI
@@ -169,8 +169,8 @@ struct NewsletterView: View {
     var body: some View {
         Toggle("I agree to receive updates", isOn: $agreed)
             .onChange(of: agreed) { value in
-                AnumatiConsent.shared.setConsentCheckBox(
-                    isChecked: value,
+                AnumatiConsent.shared.setDataCollectionConsent(
+                    accepted: value,
                     triggerKey: "YOUR_TRIGGER_KEY",
                     onResult: { record in
                         print("Checkbox consent tx: \(record.transactionId ?? "")")
@@ -196,7 +196,7 @@ Initialize in your `AppDelegate`, then call the methods from a view controller:
 
 ```swift
 AnumatiConsent.shared.showTrackerNotice(from: self)
-AnumatiConsent.shared.showTrackerNotice(from: self, managePreferences: true)
+AnumatiConsent.shared.showTrackerNotice(from: self, manageConsent: true)
 AnumatiConsent.shared.showDataCollectionNotice(from: self, triggerKey: "YOUR_TRIGGER_KEY")
 ```
 
@@ -207,16 +207,16 @@ AnumatiConsent.shared.showDataCollectionNotice(from: self, triggerKey: "YOUR_TRI
 | Method | Description |
 |---|---|
 | `initialize(applicationId:baseURL:)` | Configures the SDK with your Application UUID and gateway URL. |
-| `showTrackerNotice(from:managePreferences:onResult:onError:)` | Presents the App Tracker Notice if consent is required, or returns the saved state. `managePreferences: true` opens Tracker Preferences. |
+| `showTrackerNotice(from:manageConsent:onResult:onError:)` | Presents the App Tracker Notice if consent is required, or returns the saved state. `manageConsent: true` opens Tracker Preferences. |
 | `showDataCollectionNotice(from:triggerKey:onResult:onError:)` | Presents the data-collection notice (purposes with checkboxes, data elements, Privacy Center) for the given `triggerKey`. |
-| `setConsentCheckBox(isChecked:triggerKey:onResult:onError:)` | Records inline checkbox/switch consent without UI. |
+| `setDataCollectionConsent(accepted:triggerKey:onResult:onError:)` | Grants (`true`) or withdraws (`false`) every purpose of a trigger key without UI. |
 | `withdrawAll(onResult:onError:)` | Withdraws all currently granted optional purposes. |
 | `getConsentStatus(triggerKey:)` | Returns `.notCollected`, `.fullyGranted`, `.partiallyGranted`, or `.denied` (app-level, or for a `triggerKey`). |
 | `getStoredConsentRecord(triggerKey:)` | Returns the locally persisted `ConsentRecord?`. |
-| `.anumatiTrackerNotice` / `.anumatiTrackerNotice(managePreferences:)` / `.anumatiDataCollectionNotice(isPresented:triggerKey:)` | SwiftUI modifiers for the notices above. |
+| `.anumatiTrackerNotice` / `.anumatiTrackerNotice(manageConsent:)` / `.anumatiDataCollectionNotice(isPresented:triggerKey:)` | SwiftUI modifiers for the notices above. |
 | `getTransactionId()` | Returns the latest `transactionId` string, or `nil`. |
 | `addConsentListener(_:)` / `removeConsentListener(_:)` | Observes consent decisions; remove with the returned token. |
-| `reset()` | Clears local consent state and session identifiers (e.g., on logout). |
+| `reset()` | Clears local consent state and session identifiers (e.g., on logout). The SDK stays initialized. |
 
 ---
 

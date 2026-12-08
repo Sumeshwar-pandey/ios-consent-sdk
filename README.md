@@ -8,10 +8,10 @@ Official **DPDP Act 2023** compliant Consent Management SDK for iOS (`iOS 13.0+`
 
 | Specification | Requirement |
 |---|---|
-| **SDK Version** | `0.2.2` |
+| **SDK Version** | [Latest release](https://github.com/Sumeshwar-pandey/ios-consent-sdk/releases/latest) |
 | **Minimum iOS Target** | iOS 13.0+ |
 | **Swift Toolchain** | Swift 5.9+ |
-| **UI Framework** | UIKit (`UIViewController` presenter) |
+| **UI Framework** | SwiftUI or UIKit |
 
 Register your app's bundle identifier and Apple Developer Team ID for your application in the Digital Anumati Admin Console.
 
@@ -27,12 +27,15 @@ Register your app's bundle identifier and Apple Developer Team ID for your appli
    ```text
    https://github.com/Sumeshwar-pandey/ios-consent-sdk.git
    ```
-3. Select **Up to Next Minor Version** starting at `0.2.2` and click **Add Package**.
+3. Keep the version Xcode suggests (the latest release) with **Up to Next Minor Version**, and click **Add Package**.
 
 **Via `Package.swift`:**
+
+Replace `<latest-version>` with the number of the [latest release](https://github.com/Sumeshwar-pandey/ios-consent-sdk/releases/latest).
+
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Sumeshwar-pandey/ios-consent-sdk.git", from: "0.2.2")
+    .package(url: "https://github.com/Sumeshwar-pandey/ios-consent-sdk.git", from: "<latest-version>")
 ]
 ```
 Add `.product(name: "AnumatiConsent", package: "ios-consent-sdk")` to your target's dependencies.
@@ -41,7 +44,7 @@ Add `.product(name: "AnumatiConsent", package: "ios-consent-sdk")` to your targe
 
 Add the following to your `Podfile`:
 ```ruby
-pod 'AnumatiConsent', :git => 'https://github.com/Sumeshwar-pandey/ios-consent-sdk.git', :tag => '0.2.2'
+pod 'AnumatiConsent', :git => 'https://github.com/Sumeshwar-pandey/ios-consent-sdk.git', :tag => '<latest-version>'
 ```
 Then run:
 ```bash
@@ -50,19 +53,33 @@ pod install
 
 ---
 
-## Integration Steps
+## SwiftUI Integration Steps
 
-### 1. Initialize the SDK
+The examples below follow one app from startup to backend verification. The Tracker Preferences, data collection and toggle examples need iOS 14 or later, as does the SwiftUI `App` lifecycle.
 
-Initialize `AnumatiConsent.shared` once during app startup (e.g., in `AppDelegate` or your root `UIViewController`):
+### Step 1: Initialize the SDK
+
+Initialize once, in the `init()` of your `App`:
 
 ```swift
+import SwiftUI
 import AnumatiConsent
 
-AnumatiConsent.shared.initialize(
-    applicationId: "YOUR_APPLICATION_ID_HERE",
-    baseURL: "https://da-uat-cm-api.dev-demo.in"
-)
+@main
+struct MyApp: App {
+    init() {
+        AnumatiConsent.shared.initialize(
+            applicationId: "YOUR_APPLICATION_ID_HERE",
+            baseURL: "https://da-uat-cm-api.dev-demo.in"
+        )
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+        }
+    }
+}
 ```
 
 | Parameter | Type | Required | Description |
@@ -70,78 +87,118 @@ AnumatiConsent.shared.initialize(
 | `applicationId` | `String` | Yes | Application UUID registered in the Digital Anumati Admin Console. |
 | `baseURL` | `String` | Yes | Consent API gateway URL (`http://` or `https://`). |
 
----
+### Step 2: Show the Tracker Notice
 
-### 2. Tracker Notice
-
-Displays the backend-driven consent sheet. If the user has already consented, `onResult` fires with their saved `ConsentRecord` without presenting UI.
+Add `.anumatiTrackerNotice` to your first screen. If the user has already consented, no UI is shown and `onResult` returns the saved `ConsentRecord`.
 
 ```swift
-AnumatiConsent.shared.showTrackerNotice(
-    from: self,
-    onResult: { record in
-        print("Action: \(record.action), Status: \(record.status.name)")
+import SwiftUI
+import AnumatiConsent
 
-        let analyticsApproved = record.purposes.contains {
-            $0.name.localizedCaseInsensitiveContains("Analytics") && $0.granted
-        }
-        if analyticsApproved {
-            // Initialize analytics / measurement SDKs
-        }
-    },
-    onError: { error in
-        print("Consent banner failed: \(error.localizedDescription)")
+struct ContentView: View {
+    var body: some View {
+        Text("Home")
+            .anumatiTrackerNotice(
+                onResult: { record in
+                    print("Action: \(record.action), status: \(record.status.name)")
+                },
+                onError: { error in
+                    print("Consent notice failed: \(error.localizedDescription)")
+                }
+            )
     }
-)
+}
 ```
 
-To let users review or change their consent later, open the Tracker Preferences sheet:
+### Step 3: Let users change their consent
+
+Open Tracker Preferences from a button, for example on your settings screen:
 
 ```swift
+import SwiftUI
+import AnumatiConsent
+
+struct SettingsView: View {
+    @State private var openPreferences = false
+
+    var body: some View {
+        Button("Manage Consent") { openPreferences = true }
+            .anumatiTrackerNotice(managePreferences: $openPreferences)
+    }
+}
+```
+
+### Step 4: Ask for consent on a form
+
+Use the data collection notice before you submit personal data. Replace `YOUR_TRIGGER_KEY` with the trigger key from the Admin Console.
+
+```swift
+import SwiftUI
+import AnumatiConsent
+
+struct EnquiryView: View {
+    @State private var askConsent = false
+
+    var body: some View {
+        Button("Submit") { askConsent = true }
+            .anumatiDataCollectionNotice(
+                isPresented: $askConsent,
+                triggerKey: "YOUR_TRIGGER_KEY",
+                onResult: { record in
+                    print("Transaction ID: \(record.transactionId ?? ""), status: \(record.status.name)")
+                },
+                onError: { error in
+                    print("Consent notice failed: \(error.localizedDescription)")
+                }
+            )
+    }
+}
+```
+
+### Step 5: Record an inline toggle (optional)
+
+If your form has its own consent switch, record its value without showing a notice:
+
+```swift
+import SwiftUI
+import AnumatiConsent
+
+struct NewsletterView: View {
+    @State private var agreed = false
+
+    var body: some View {
+        Toggle("I agree to receive updates", isOn: $agreed)
+            .onChange(of: agreed) { value in
+                AnumatiConsent.shared.setConsentCheckBox(
+                    isChecked: value,
+                    triggerKey: "YOUR_TRIGGER_KEY",
+                    onResult: { record in
+                        print("Checkbox consent tx: \(record.transactionId ?? "")")
+                    },
+                    onError: { error in
+                        print("Checkbox consent failed: \(error.localizedDescription)")
+                    }
+                )
+            }
+    }
+}
+```
+
+### Step 6: Verify on your backend
+
+Send `record.transactionId` (or `AnumatiConsent.shared.getTransactionId()`) in your API payload. Your server verifies the consent transaction with Digital Anumati before it processes personal data.
+
+---
+
+## UIKit
+
+Initialize in your `AppDelegate`, then call the methods from a view controller:
+
+```swift
+AnumatiConsent.shared.showTrackerNotice(from: self)
 AnumatiConsent.shared.showTrackerNotice(from: self, managePreferences: true)
+AnumatiConsent.shared.showDataCollectionNotice(from: self, triggerKey: "YOUR_TRIGGER_KEY")
 ```
-
----
-
-### 3. Data Collection Banner (Lead & Form Capture)
-
-```swift
-AnumatiConsent.shared.showDataCollectionNotice(
-    from: self,
-    triggerKey: "YOUR_TRIGGER_KEY",
-    onResult: { record in
-        if record.action != "cancel" {
-            print("Transaction ID: \(record.transactionId ?? ""), status: \(record.status.name)")
-        }
-    },
-    onError: { error in
-        print("Data collection error: \(error.localizedDescription)")
-    }
-)
-```
-
----
-
-### 4. Inline Consent Switch / Checkbox
-
-```swift
-AnumatiConsent.shared.setConsentCheckBox(
-    isChecked: consentSwitch.isOn,
-    triggerKey: "YOUR_TRIGGER_KEY",
-    onResult: { record in
-        print("Checkbox consent tx: \(record.transactionId ?? "")")
-    },
-    onError: { error in
-        print("Checkbox consent failed: \(error.localizedDescription)")
-    }
-)
-```
-
----
-
-### 5. Backend Transaction Verification
-
-Pass `AnumatiConsent.shared.getTransactionId()` (or `record.transactionId`) to your backend API payload so your server can verify the consent transaction with Digital Anumati before processing PII.
 
 ---
 
@@ -156,6 +213,7 @@ Pass `AnumatiConsent.shared.getTransactionId()` (or `record.transactionId`) to y
 | `withdrawAll(onResult:onError:)` | Withdraws all currently granted optional purposes. |
 | `getConsentStatus(triggerKey:)` | Returns `.notCollected`, `.fullyGranted`, `.partiallyGranted`, or `.denied` (app-level, or for a `triggerKey`). |
 | `getStoredConsentRecord(triggerKey:)` | Returns the locally persisted `ConsentRecord?`. |
+| `.anumatiTrackerNotice` / `.anumatiTrackerNotice(managePreferences:)` / `.anumatiDataCollectionNotice(isPresented:triggerKey:)` | SwiftUI modifiers for the notices above. |
 | `getTransactionId()` | Returns the latest `transactionId` string, or `nil`. |
 | `addConsentListener(_:)` / `removeConsentListener(_:)` | Observes consent decisions; remove with the returned token. |
 | `reset()` | Clears local consent state and session identifiers (e.g., on logout). |

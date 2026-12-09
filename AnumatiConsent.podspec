@@ -1,11 +1,11 @@
 Pod::Spec.new do |s|
   s.name             = 'AnumatiConsent'
-  s.version          = '0.3.0'
+  s.version          = '0.3.1'
   s.summary          = 'DPDPA consent SDK for iOS'
   s.homepage         = 'https://digitalanumati.com'
   s.license          = { :type => 'Proprietary', :text => 'Copyright (c) Digital Anumati. All rights reserved.' }
   s.author           = { 'Digital Anumati' => 'info@digitalanumati.com' }
-  s.source           = { :http => 'https://github.com/Sumeshwar-pandey/ios-consent-sdk/releases/download/0.3.0/AnumatiConsent.xcframework.zip' }
+  s.source           = { :http => 'https://github.com/Sumeshwar-pandey/ios-consent-sdk/releases/download/0.3.1/AnumatiConsent.xcframework.zip' }
   s.ios.deployment_target = '13.0'
   s.swift_version    = '5.9'
   s.vendored_frameworks = 'AnumatiConsent.xcframework'

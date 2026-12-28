@@ -10,8 +10,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "AnumatiConsent",
-            url: "https://github.com/Sumeshwar-pandey/ios-consent-sdk/releases/download/0.5.2/AnumatiConsent.xcframework.zip",
-            checksum: "0e9151495b13026d40a411de879624ac765e57f14daeb5151a550a0d32961890"
+            url: "https://github.com/Sumeshwar-pandey/ios-consent-sdk/releases/download/0.5.3/AnumatiConsent.xcframework.zip",
+            checksum: "0c684fd0b52aafd40314186de9ea8d73e260df99e05a7ee685cd36243fa06227"
         )
     ]
 )
